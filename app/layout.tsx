@@ -1,0 +1,53 @@
+import type { Metadata } from "next";
+import localFont from "next/font/local";
+import "./globals.css";
+import { ThemeProvider } from "@/components/ui/theme-provider";
+import { Toaster } from "react-hot-toast"
+import LayoutContent from "@/components/layout-component";
+
+const geistSans = localFont({
+  src: "./fonts/GeistVF.woff",
+  variable: "--font-geist-sans",
+  weight: "100 900",
+});
+const geistMono = localFont({
+  src: "./fonts/GeistMonoVF.woff",
+  variable: "--font-geist-mono",
+  weight: "100 900",
+});
+
+export const metadata = {
+  title: "IoT App",
+  description: "IoT App",
+  icons: {
+    icon: "/android-chrome-192x192.png",
+    apple: "/apple-touch-icon.png",
+    other: "/android-chrome-192x192.png",
+  },
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="en" suppressHydrationWarning>
+      <body
+        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+      >
+        <ThemeProvider
+            attribute="class"
+            defaultTheme="light"
+            enableSystem
+            disableTransitionOnChange
+          >
+        <LayoutContent>
+        {children}
+        </LayoutContent>
+        </ThemeProvider>
+        <Toaster position="top-center"/>
+      </body>
+    </html>
+  );
+}
