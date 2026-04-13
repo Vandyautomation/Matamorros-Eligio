@@ -7,10 +7,48 @@ import { addRoutingSingle, getCoois, getRouting } from '../controllers/countboar
 
 const routingDataRouter = new Hono();
 
+function normalizeDateInput(raw: string | null): string | null {
+  if (!raw) return null;
+  const value = raw.trim();
+  if (!value) return null;
+
+  // Accept ISO from input[type="date"].
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+
+  // Accept UI/localized strings like dd/MM/yyyy or dd-MM-yyyy.
+  const slashOrDash = value.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);
+  if (slashOrDash) {
+    const day = Number(slashOrDash[1]);
+    const month = Number(slashOrDash[2]);
+    const year = Number(slashOrDash[3]);
+
+    if (
+      Number.isInteger(day) &&
+      Number.isInteger(month) &&
+      day >= 1 &&
+      day <= 31 &&
+      month >= 1 &&
+      month <= 12
+    ) {
+      return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    }
+  }
+
+  const asDate = new Date(value);
+  if (!Number.isNaN(asDate.getTime())) {
+    const year = asDate.getFullYear();
+    const month = String(asDate.getMonth() + 1).padStart(2, '0');
+    const day = String(asDate.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  return null;
+}
+
 routingDataRouter.get('/', async (c) => {
   try {
     const materialId = c.req.query('materialId');
-    const uploadedAt = c.req.query('uploadedAt') || null;
+    const uploadedAt = normalizeDateInput(c.req.query('uploadedAt') || null);
     const page = parseInt(c.req.query('page') || '1');
 
     const data = await getRouting(materialId, uploadedAt, page);

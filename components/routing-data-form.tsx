@@ -73,11 +73,15 @@ export function RoutingDataForm() {
         page: String(page),
       })
       const response = await fetch(`${backendBase}/api/routing-data?${query.toString()}`)
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({}))
+        throw new Error(err?.error || "Failed to fetch routing data")
+      }
       const data = await response.json()
       setRoutingData(data.data || [])
       setTotalPages(data.totalPages || 0)
     } catch (error) {
-      toast.error("Error fetching routing data")
+      toast.error((error as Error).message || "Error fetching routing data")
       console.error("Error fetching routing data:", error)
     } finally {
       setLoading(false)
