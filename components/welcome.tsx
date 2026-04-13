@@ -25,7 +25,7 @@ export default function Welcome() {
                     className="flex items-center justify-center gap-4"
                   >
                     <Clock />
-                    SMED (QCO)
+                    SMED 
                   </Label>
                 </CardContent>
               </Card>
@@ -45,7 +45,7 @@ export default function Welcome() {
                     className="flex items-center justify-center gap-4"
                   >
                     <Database />
-                    Master Data COOIS
+                    Master Data 
                   </Label>
                 </CardContent>
               </Card>
