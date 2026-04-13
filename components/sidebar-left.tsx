@@ -20,11 +20,12 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible"
-import { ChevronRight, Clock, Database, HomeIcon, LogOut, type LucideIcon } from "lucide-react"
+import { ChevronRight, Clock, Database, HomeIcon, LogOut, Users, type LucideIcon } from "lucide-react"
 
 interface SidebarLeftProps extends React.ComponentProps<typeof Sidebar> {
   onMenuClick: (component: string) => void
 }
+const BASE_PATH = "/admin"
 
 export default function SidebarLeft({ onMenuClick, ...props }: SidebarLeftProps) {
   const pathname = usePathname().replace("/", "")
@@ -41,10 +42,22 @@ export default function SidebarLeft({ onMenuClick, ...props }: SidebarLeftProps)
         title: "Master Data",
         url: "master-data",
         icon: Database,
-      },
+        items: [
+          { title: "COOIS", url: "master-data/coois" },
+          { title: "Routing", url: "master-data/routing" },
+        ],
+    },
+    {
+      title: "Users",
+      url: "users",
+      icon: Users,
+      items: [{ title: "Roles", url: "users/roles" }],
+    },
   ]
 
-  const navSecondary = [{ title: "Logout", url: "login", icon: LogOut }]
+  const navSecondary = [
+    { title: "Logout", url: "login", icon: LogOut }
+  ]
 
   return (
     <Sidebar className="border-r-0" {...props} collapsible="icon">
@@ -54,7 +67,7 @@ export default function SidebarLeft({ onMenuClick, ...props }: SidebarLeftProps)
           href="/"
         >
           <Image
-            src="/android-chrome-192x192.png"
+            src={`${BASE_PATH}/android-chrome-192x192.png`}
             alt="IoT App"
             width={32}
             height={32}
@@ -156,4 +169,3 @@ function NavSecondary({
     </SidebarGroup>
   )
 }
-

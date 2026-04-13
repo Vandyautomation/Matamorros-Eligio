@@ -15,14 +15,15 @@ const geistMono = localFont({
   variable: "--font-geist-mono",
   weight: "100 900",
 });
+const BASE_PATH = "/admin";
 
 export const metadata = {
   title: "IoT App",
   description: "IoT App",
   icons: {
-    icon: "/android-chrome-192x192.png",
-    apple: "/apple-touch-icon.png",
-    other: "/android-chrome-192x192.png",
+    icon: `${BASE_PATH}/android-chrome-192x192.png`,
+    apple: `${BASE_PATH}/apple-touch-icon.png`,
+    other: `${BASE_PATH}/android-chrome-192x192.png`,
   },
 };
 

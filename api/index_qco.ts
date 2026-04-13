@@ -18,7 +18,7 @@ process.on('uncaughtException', (err: Error) => {
 Bun.serve({
   port: PORT,
   fetch: app.fetch,
-  idleTimeout: 90,
+  idleTimeout: 130, // Disetel sedikit lebih tinggi dari timeout Hono (120s)
 })
 
 console.log(`Server running at http://localhost:${PORT}`)

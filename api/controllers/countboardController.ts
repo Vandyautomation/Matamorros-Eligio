@@ -180,6 +180,49 @@ export async function addRouting(data: any[][]) {
   return await queryDatabase(sqlQuery)
 }
 
+export async function addRoutingSingle(payload: {
+  scheduler: string
+  material_id: string
+  material_name: string
+  ct: number
+  cvt: number
+}) {
+  const sqlQuery = `
+    MERGE INTO IoT.dbo.routing AS target
+    USING (
+      SELECT
+        @scheduler AS scheduler,
+        @material_id AS material_id,
+        @material_name AS material_name,
+        @ct AS ct,
+        @cvt AS cvt,
+        GETDATE() AS created_at,
+        GETDATE() AS modified_at,
+        0 AS is_sync
+    ) AS source
+    ON target.material_id = source.material_id
+       AND ISNULL(target.is_deleted, 0) = 0
+    WHEN MATCHED THEN
+      UPDATE SET
+        scheduler = source.scheduler,
+        material_name = source.material_name,
+        ct = source.ct,
+        cvt = source.cvt,
+        modified_at = source.modified_at,
+        is_sync = source.is_sync
+    WHEN NOT MATCHED THEN
+      INSERT (scheduler, material_id, material_name, ct, cvt, created_at, modified_at, is_sync)
+      VALUES (source.scheduler, source.material_id, source.material_name, source.ct, source.cvt, source.created_at, source.modified_at, source.is_sync);
+
+    SELECT TOP 1 *
+    FROM IoT.dbo.routing
+    WHERE material_id = @material_id
+    ORDER BY id DESC;
+  `
+
+  return await queryDatabase(sqlQuery, payload)
+}
+
 export async function addCoois(data: any[][]) {
   const validData = data.slice(1).filter((row) => {
     const [
@@ -247,6 +290,61 @@ export async function addCoois(data: any[][]) {
     console.error('Error inserting coois data:', error)
     throw new Error(`Failed to insert coois data: ${error.message}`)
   }
+}
+
+export async function addCooisSingle(payload: {
+  po_name: string
+  so_name: string
+  op_no: string
+  type: string
+  material_id: string
+  material_name: string
+  required_qty: number
+  produced_qty: number
+  scrap_qty: number
+}) {
+  const sqlQuery = `
+    MERGE INTO IoT.dbo.coois AS target
+    USING (
+      SELECT
+        @po_name AS po_name,
+        @so_name AS so_name,
+        @op_no AS op_no,
+        @type AS type,
+        @material_id AS material_id,
+        @material_name AS material_name,
+        @required_qty AS required_qty,
+        @produced_qty AS produced_qty,
+        @scrap_qty AS scrap_qty,
+        GETDATE() AS uploaded_at,
+        GETDATE() AS modified_at,
+        0 AS is_sync
+    ) AS source
+    ON target.po_name = source.po_name
+       AND ISNULL(target.is_deleted, 0) = 0
+    WHEN MATCHED THEN
+      UPDATE SET
+        so_name = source.so_name,
+        op_no = source.op_no,
+        type = source.type,
+        material_id = source.material_id,
+        material_name = source.material_name,
+        required_qty = source.required_qty,
+        produced_qty = source.produced_qty,
+        scrap_qty = source.scrap_qty,
+        modified_at = source.modified_at,
+        is_sync = source.is_sync
+    WHEN NOT MATCHED THEN
+      INSERT (po_name, so_name, op_no, type, material_id, material_name, required_qty, produced_qty, scrap_qty, uploaded_at, modified_at, is_sync)
+      VALUES (source.po_name, source.so_name, source.op_no, source.type, source.material_id, source.material_name, source.required_qty, source.produced_qty, source.scrap_qty, source.uploaded_at, source.modified_at, source.is_sync);
+
+    SELECT TOP 1 *
+    FROM IoT.dbo.coois
+    WHERE po_name = @po_name
+    ORDER BY id DESC;
+  `
+
+  return await queryDatabase(sqlQuery, payload)
 }
 
 export async function editTopScrap(

@@ -12,6 +12,23 @@ import {
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { toast } from "react-hot-toast"
+import { Plus } from "lucide-react"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
 type RoutingData = {
   id: string
@@ -35,29 +52,88 @@ export function RoutingDataForm() {
   const [loading, setLoading] = React.useState(true)
   const [page, setPage] = React.useState(1)
   const [totalPages, setTotalPages] = React.useState(0)
+  const [isAddOpen, setIsAddOpen] = React.useState(false)
+  const [submitting, setSubmitting] = React.useState(false)
+  const [newItem, setNewItem] = React.useState({
+    scheduler: "Coating",
+    material_id: "",
+    material_name: "",
+    ct: "",
+    cvt: "1",
+  })
+
+  const schedulerOptions = ["Coating", "Metalizing", "Spray Painting", "Injection"]
+
+  const fetchRoutingData = React.useCallback(async () => {
+    try {
+      setLoading(true)
+      const query = new URLSearchParams({
+        materialId: searchTerm,
+        uploadedAt: searchDate,
+        page: String(page),
+      })
+      const response = await fetch(`${backendBase}/api/routing-data?${query.toString()}`)
+      const data = await response.json()
+      setRoutingData(data.data || [])
+      setTotalPages(data.totalPages || 0)
+    } catch (error) {
+      toast.error("Error fetching routing data")
+      console.error("Error fetching routing data:", error)
+    } finally {
+      setLoading(false)
+    }
+  }, [backendBase, searchTerm, searchDate, page])
 
   React.useEffect(() => {
-    const fetchRoutingData = async () => {
-      try {
-        const query = new URLSearchParams({
-          materialId: searchTerm,
-          uploadedAt: searchDate,
-          page: String(page),
-        })
-        const response = await fetch(`${backendBase}/api/routing-data?${query.toString()}`)
-        const data = await response.json()
-        setRoutingData(data.data || [])
-        setTotalPages(data.totalPages || 0)
-      } catch (error) {
-        toast.error("Error fetching routing data")
-        console.error("Error fetching routing data:", error)
-      } finally {
-        setLoading(false)
-      }
+    fetchRoutingData()
+  }, [fetchRoutingData])
+
+  const resetForm = () => {
+    setNewItem({
+      scheduler: "Coating",
+      material_id: "",
+      material_name: "",
+      ct: "",
+      cvt: "1",
+    })
+  }
+
+  const handleAdd = async () => {
+    if (!newItem.scheduler || !newItem.material_id || !newItem.material_name) {
+      toast.error("Scheduler, Material ID, and Material Name are required")
+      return
+    }
+    if (newItem.ct === "" || newItem.cvt === "") {
+      toast.error("CT and CVT are required")
+      return
     }
 
-    fetchRoutingData()
-  }, [backendBase, searchTerm, searchDate, page])
+    try {
+      setSubmitting(true)
+      const response = await fetch(`${backendBase}/api/routing-data`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...newItem,
+          ct: Number(newItem.ct),
+          cvt: Number(newItem.cvt),
+        }),
+      })
+      const data = await response.json()
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Failed to add routing data")
+      }
+
+      toast.success("Routing data added successfully")
+      setIsAddOpen(false)
+      resetForm()
+      await fetchRoutingData()
+    } catch (error) {
+      toast.error((error as Error).message || "Failed to add routing data")
+    } finally {
+      setSubmitting(false)
+    }
+  }
 
   if (loading) {
     return (
@@ -92,6 +168,68 @@ export function RoutingDataForm() {
             />
           </div>
           <div className="flex items-center space-x-2">
+            <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
+              <DialogTrigger asChild>
+                <Button>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[520px]">
+                <DialogHeader>
+                  <DialogTitle>Add Routing</DialogTitle>
+                  <DialogDescription>Enter the details of the routing data you want to add.</DialogDescription>
+                </DialogHeader>
+                <div className="grid grid-cols-1 gap-3 py-2">
+                  <Input
+                    id="material_id"
+                    placeholder="Material ID"
+                    value={newItem.material_id}
+                    onChange={(e) => setNewItem((prev) => ({ ...prev, material_id: e.target.value }))}
+                  />
+                  <Input
+                    id="material_name"
+                    placeholder="Material Name"
+                    value={newItem.material_name}
+                    onChange={(e) => setNewItem((prev) => ({ ...prev, material_name: e.target.value }))}
+                  />
+                  <Select
+                    value={newItem.scheduler}
+                    onValueChange={(value) => setNewItem((prev) => ({ ...prev, scheduler: value }))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Scheduler" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {schedulerOptions.map((option) => (
+                        <SelectItem key={option} value={option}>
+                          {option}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Input
+                    id="cvt"
+                    type="number"
+                    placeholder="CVT"
+                    value={newItem.cvt}
+                    onChange={(e) => setNewItem((prev) => ({ ...prev, cvt: e.target.value }))}
+                  />
+                  <Input
+                    id="ct"
+                    type="number"
+                    placeholder="CT"
+                    value={newItem.ct}
+                    onChange={(e) => setNewItem((prev) => ({ ...prev, ct: e.target.value }))}
+                  />
+                </div>
+                <DialogFooter>
+                  <Button onClick={handleAdd} disabled={submitting}>
+                    {submitting ? "Saving..." : "Save"}
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
             <Button onClick={() => setPage(page - 1)} disabled={page === 1}>Previous</Button>
             <p className="text-sm text-muted-foreground">Page {page} of {totalPages}</p>
             <Button onClick={() => setPage(page + 1)} disabled={page === totalPages || totalPages === 0}>Next</Button>

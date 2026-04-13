@@ -10,17 +10,18 @@ import {
     TableRow,
 } from "@/components/ui/table"
 import { Input } from "@/components/ui/input"
-import {
-    DropdownMenu,
-    DropdownMenuCheckboxItem,
-    DropdownMenuContent,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { Button } from "@/components/ui/button"
-import { ArrowUpDown } from "lucide-react"
+import { Plus } from "lucide-react"
 import {toast} from "react-hot-toast"
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from "@/components/ui/dialog"
 
 type CooisData = {
     
@@ -53,25 +54,91 @@ export function CooisDataForm() {
     const [page, setPage] = React.useState(1)
     const [totalPages, setTotalPages] = React.useState(0)
     const [totalItems, setTotalItems] = React.useState(0)
+    const [isAddOpen, setIsAddOpen] = React.useState(false)
+    const [submitting, setSubmitting] = React.useState(false)
+    const [newItem, setNewItem] = React.useState({
+        po_name: "",
+        so_name: "",
+        op_no: "",
+        type: "",
+        material_id: "",
+        material_name: "",
+        required_qty: "",
+        produced_qty: "",
+        scrap_qty: "",
+    })
+
+    const fetchCooisData = React.useCallback(async () => {
+        try {
+            setLoading(true)
+            const response = await fetch(`${backendBase}/api/coois-data?poName=${searchTerm}&uploadedAt=${searchDate}&page=${page}`)
+            const data = await response.json()
+            setCooisData(data.data || [])
+            setTotalPages(data.totalPages || 0)
+            setTotalItems(data.totalItems?.[0]?.count || data.totalItems || 0)
+        } catch (error) {
+            toast.error('Error fetching COOIS data')
+            console.error('Error fetching COOIS data:', error)
+        } finally {
+            setLoading(false)
+        }
+    }, [backendBase, searchTerm, searchDate, page])
 
     React.useEffect(() => {
-        const fetchCooisData = async () => {
-            try {
-                const response = await fetch(`${backendBase}/api/coois-data?poName=${searchTerm}&uploadedAt=${searchDate}&page=${page}`)
-                const data = await response.json()
-                setCooisData(data.data)
-                setTotalPages(data.totalPages)
-                setTotalItems(data.totalItems)
-            } catch (error) {
-                toast.error('Error fetching COOIS data')
-                console.error('Error fetching COOIS data:', error)
-            } finally {
-                setLoading(false)
-            }
+        fetchCooisData()
+    }, [fetchCooisData])
+
+    const resetForm = () => {
+        setNewItem({
+            po_name: "",
+            so_name: "",
+            op_no: "",
+            type: "",
+            material_id: "",
+            material_name: "",
+            required_qty: "",
+            produced_qty: "",
+            scrap_qty: "",
+        })
+    }
+
+    const handleAdd = async () => {
+        if (!newItem.po_name || !newItem.material_id || !newItem.material_name) {
+            toast.error("PO Number, Material ID, and Material Name are required")
+            return
+        }
+        if (newItem.required_qty === "" || newItem.produced_qty === "") {
+            toast.error("Required Qty and Produced Qty are required")
+            return
         }
 
-        fetchCooisData()
-    }, [searchTerm, searchDate, page, backendBase])
+        try {
+            setSubmitting(true)
+            const response = await fetch(`${backendBase}/api/coois-data`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    ...newItem,
+                    required_qty: Number(newItem.required_qty),
+                    produced_qty: Number(newItem.produced_qty),
+                    scrap_qty: Number(newItem.scrap_qty || 0),
+                }),
+            })
+            const data = await response.json()
+            if (!response.ok || !data.success) {
+                throw new Error(data.message || "Failed to add COOIS data")
+            }
+
+            toast.success("COOIS data added successfully")
+            setIsAddOpen(false)
+            resetForm()
+            await fetchCooisData()
+        } catch (error) {
+            toast.error((error as Error).message || "Failed to add COOIS data")
+        } finally {
+            setSubmitting(false)
+        }
+    }
 
     // const filteredData = cooisData.filter(
     //     (item) =>
@@ -114,6 +181,72 @@ export function CooisDataForm() {
                         />
                     </div>
                     <div className="flex items-center space-x-2">
+                        <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
+                            <DialogTrigger asChild>
+                                <Button>
+                                    <Plus className="mr-2 h-4 w-4" />
+                                    Add
+                                </Button>
+                            </DialogTrigger>
+                            <DialogContent className="sm:max-w-[600px]">
+                                <DialogHeader>
+                                    <DialogTitle>Add Coois</DialogTitle>
+                                    <DialogDescription>Enter the details of the Coois data you want to add.</DialogDescription>
+                                </DialogHeader>
+                                <div className="grid grid-cols-1 gap-3 py-2">
+                                    <Input
+                                        id="so_name"
+                                        placeholder="SO Number"
+                                        value={newItem.so_name}
+                                        onChange={(e) => setNewItem((prev) => ({ ...prev, so_name: e.target.value }))}
+                                    />
+                                    <Input
+                                        id="po_name"
+                                        placeholder="PO Number"
+                                        value={newItem.po_name}
+                                        onChange={(e) => setNewItem((prev) => ({ ...prev, po_name: e.target.value }))}
+                                    />
+                                    <Input
+                                        id="material_id"
+                                        placeholder="Material ID"
+                                        value={newItem.material_id}
+                                        onChange={(e) => setNewItem((prev) => ({ ...prev, material_id: e.target.value }))}
+                                    />
+                                    <Input
+                                        id="material_name"
+                                        placeholder="Material Name"
+                                        value={newItem.material_name}
+                                        onChange={(e) => setNewItem((prev) => ({ ...prev, material_name: e.target.value }))}
+                                    />
+                                    <Input
+                                        id="required_qty"
+                                        type="number"
+                                        placeholder="Required Qty"
+                                        value={newItem.required_qty}
+                                        onChange={(e) => setNewItem((prev) => ({ ...prev, required_qty: e.target.value }))}
+                                    />
+                                    <Input
+                                        id="produced_qty"
+                                        type="number"
+                                        placeholder="Produced Qty"
+                                        value={newItem.produced_qty}
+                                        onChange={(e) => setNewItem((prev) => ({ ...prev, produced_qty: e.target.value }))}
+                                    />
+                                    <Input
+                                        id="scrap_qty"
+                                        type="number"
+                                        placeholder="Scrap Qty"
+                                        value={newItem.scrap_qty}
+                                        onChange={(e) => setNewItem((prev) => ({ ...prev, scrap_qty: e.target.value }))}
+                                    />
+                                </div>
+                                <DialogFooter>
+                                    <Button onClick={handleAdd} disabled={submitting}>
+                                        {submitting ? "Saving..." : "Save"}
+                                    </Button>
+                                </DialogFooter>
+                            </DialogContent>
+                        </Dialog>
                         <Button onClick={() => setPage(page - 1)} disabled={page === 1}>Previous</Button>
                         <p className="text-sm text-muted-foreground">Page {page} of {totalPages}</p>
                         <Button onClick={() => setPage(page + 1)} disabled={page === totalPages}>Next</Button>

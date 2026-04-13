@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/breadcrumb"
 import { usePathname } from "next/navigation"
 import Link from "next/link"
+import { UserSetting } from "./user-setting"
 
 interface PageHeaderProps extends React.ComponentProps<typeof Sidebar> {
   onMenuClick: (component: string) => void
@@ -126,8 +127,31 @@ export default function PageHeader({ onMenuClick }: PageHeaderProps) {
               <BreadcrumbItem>{createBreadcrumbLink("master-data/routing/data", "Routing Data", true)}</BreadcrumbItem>
             </>
           )}
+
+          {currentPage === "users" && !currentSubPage && (
+            <>
+              <BreadcrumbItem>{createBreadcrumbLink("", "Home")}</BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>{createBreadcrumbLink("users", "Users", true)}</BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>{createBreadcrumbLink("users/roles", "Roles")}</BreadcrumbItem>
+            </>
+          )}
+
+          {currentPage === "users" && currentSubPage === "roles" && (
+            <>
+              <BreadcrumbItem>{createBreadcrumbLink("", "Home")}</BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>{createBreadcrumbLink("users", "Users")}</BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>{createBreadcrumbLink("users/roles", "Roles", true)}</BreadcrumbItem>
+            </>
+          )}
         </BreadcrumbList>
       </Breadcrumb>
+      <div className="ml-auto">
+        <UserSetting />
+      </div>
     </header>
   )
 }
